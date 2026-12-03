@@ -212,3 +212,13 @@ All product names, logos, brands, and registered trademarks mentioned within thi
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
+
+---
+
+## Production Deployment & Custom Engineering
+
+Need this platform deployed privately in your VPC, integrated with internal systems, or reviewed for production readiness?
+
+- **Architecture Case Study:** [https://adamblansett.com/portfolio/virtual-assistant/](https://adamblansett.com/portfolio/virtual-assistant/)
+- **Related Solution / Service:** [Private Self-Hosted AI Solutions](https://adamblansett.com/solutions/)
+- **Next Steps:** [Book a free 30-minute call](https://adamblansett.com/book/) or start with a fixed-scope [48-Hour Codebase Audit ($2,500)](https://adamblansett.com/services/#codebase-audit). Size your private GPU stack with the [LLM GPU & VRAM Calculator](https://adamblansett.com/tools/llm-gpu-calculator/).
