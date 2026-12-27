@@ -1,0 +1,182 @@
+{
+  "$schema": "./schema.json",
+  "packId": "security-audit",
+  "name": "Security & Audit MCP Tool Pack",
+  "version": "1.0.0",
+  "category": "security-audit",
+  "description": "Bundles @adamblansett/ai-security-brain-mcp, vibe-audit, and env-guard-mcp for automated OWASP LLM threat reviews, AI-generated code vulnerability audits, and .env secret hygiene enforcement under strict read-only workspace sandboxing.",
+  "recommendedModelTier": "24GB",
+  "servers": [
+    {
+      "id": "ai_security_brain",
+      "name": "AI Security Brain MCP",
+      "package": "@adamblansett/ai-security-brain-mcp",
+      "description": "Provides threat modeling, OWASP LLM/Agentic security checklists, prompt-injection review, and architecture hardening playbooks.",
+      "enabledByDefault": true,
+      "requiredEnv": ["VA_AUDIT_WORKSPACE_DIR"],
+      "optionalEnv": ["SECURITY_BRAIN_POLICY_PROFILE"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "@adamblansett/ai-security-brain-mcp"],
+        "env": {
+          "WORKSPACE_ROOT": "${VA_AUDIT_WORKSPACE_DIR}",
+          "SECURITY_BRAIN_POLICY_PROFILE": "${SECURITY_BRAIN_POLICY_PROFILE}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8094/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y @adamblansett/ai-security-brain-mcp\" --port 8094 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "read_only_workspace",
+        "networkAccess": "none",
+        "databaseAccess": "none",
+        "maxConcurrentCalls": 2,
+        "timeoutMs": 30000,
+        "allowedPaths": ["${VA_AUDIT_WORKSPACE_DIR}"],
+        "prohibitedOperations": [
+          "Reading files outside VA_AUDIT_WORKSPACE_DIR",
+          "Exfiltrating source code or findings over outbound network connections",
+          "Modifying repository files without explicit human approval"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["reversible_write", "consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram", "slack"],
+        "requireInlinePreview": true,
+        "notes": "Security assessments and threat lookups run read-only; applying policy patches or writing remediation tickets requires human review."
+      },
+      "tools": [
+        {
+          "name": "analyze_threat_model",
+          "description": "Evaluates system architecture and agent tool boundaries against OWASP LLM Top 10 controls.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "get_security_controls",
+          "description": "Retrieves actionable remediation controls and verification checklists for a finding category.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        }
+      ]
+    },
+    {
+      "id": "vibe_audit",
+      "name": "Vibe Audit Static Security Scanner MCP",
+      "package": "vibe-audit",
+      "description": "Scans AI-assisted and full-stack repositories for injection sinks, broken auth, SSRF, insecure defaults, and hardcoded secrets.",
+      "enabledByDefault": true,
+      "requiredEnv": ["VA_AUDIT_WORKSPACE_DIR"],
+      "optionalEnv": ["VIBE_AUDIT_MIN_SEVERITY"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "vibe-audit", "--mcp", "--root", "${VA_AUDIT_WORKSPACE_DIR}"],
+        "env": {
+          "VIBE_AUDIT_MIN_SEVERITY": "${VIBE_AUDIT_MIN_SEVERITY}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8095/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y vibe-audit --mcp --root $VA_AUDIT_WORKSPACE_DIR\" --port 8095 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "read_only_workspace",
+        "networkAccess": "none",
+        "databaseAccess": "none",
+        "maxConcurrentCalls": 2,
+        "timeoutMs": 60000,
+        "allowedPaths": ["${VA_AUDIT_WORKSPACE_DIR}"],
+        "prohibitedOperations": [
+          "Executing scanned project binaries or untrusted postinstall scripts",
+          "Auto-patching source files without human diff inspection"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram", "slack"],
+        "requireInlinePreview": true,
+        "notes": "Static scans are strictly read-only; any automated remediation patch application is gated behind HITL diff approval."
+      },
+      "tools": [
+        {
+          "name": "scan_repository",
+          "description": "Runs a read-only static security audit across the configured workspace directory.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "apply_security_patch",
+          "description": "Applies a proposed security remediation patch to a target file after human review.",
+          "riskLevel": "consequential",
+          "requiresApproval": true,
+          "blockedByDefault": false
+        }
+      ]
+    },
+    {
+      "id": "env_guard",
+      "name": "Env Guard Secret Hygiene MCP",
+      "package": "env-guard-mcp",
+      "description": "Audits .env templates, detects leaked secrets or over-scoped credentials, and validates secret rotation hygiene without echoing raw values.",
+      "enabledByDefault": true,
+      "requiredEnv": ["VA_AUDIT_WORKSPACE_DIR"],
+      "optionalEnv": ["ENV_GUARD_STRICT_MODE"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "env-guard-mcp", "--workspace", "${VA_AUDIT_WORKSPACE_DIR}"],
+        "env": {
+          "ENV_GUARD_REDACT_VALUES": "true",
+          "ENV_GUARD_STRICT_MODE": "${ENV_GUARD_STRICT_MODE}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8096/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y env-guard-mcp --workspace $VA_AUDIT_WORKSPACE_DIR\" --port 8096 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "read_only_workspace",
+        "networkAccess": "none",
+        "databaseAccess": "none",
+        "maxConcurrentCalls": 2,
+        "timeoutMs": 15000,
+        "allowedPaths": ["${VA_AUDIT_WORKSPACE_DIR}"],
+        "prohibitedOperations": [
+          "Printing or returning plaintext secret values to LLM context",
+          "Overwriting production .env or vault files autonomously"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram"],
+        "requireInlinePreview": true,
+        "notes": "Always enforces ENV_GUARD_REDACT_VALUES=true so only variable names, line locations, and entropy classifications reach the model."
+      },
+      "tools": [
+        {
+          "name": "scan_env_hygiene",
+          "description": "Audits .env and .env.example files for missing keys, risky defaults, and accidental secret exposure (redacted output).",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "rotate_secret_plan",
+          "description": "Generates a step-by-step credential rotation checklist for flagged environment variables.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        }
+      ]
+    }
+  ]
+}
