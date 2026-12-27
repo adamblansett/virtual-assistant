@@ -1,0 +1,85 @@
+{
+  "$schema": "./schema.json",
+  "packId": "ai-workforce",
+  "name": "AI Workforce Orchestration MCP Tool Pack",
+  "version": "1.0.0",
+  "category": "ai-workforce",
+  "description": "Connects Virtual Assistant to ai-workforce-mcp to delegate bounded research, drafting, QA, and multi-agent specialist jobs with strict cost/concurrency caps and HITL approval gates before external dispatch.",
+  "recommendedModelTier": "48GB",
+  "servers": [
+    {
+      "id": "ai_workforce",
+      "name": "AI Workforce Orchestrator MCP",
+      "package": "ai-workforce-mcp",
+      "description": "Coordinates specialized worker agents, monitors task execution budgets, and returns structured reviewable deliverables to the executive assistant.",
+      "enabledByDefault": true,
+      "requiredEnv": ["AI_WORKFORCE_API_KEY", "AI_WORKFORCE_WORKSPACE_DIR"],
+      "optionalEnv": ["AI_WORKFORCE_MAX_CONCURRENT_AGENTS", "AI_WORKFORCE_MAX_COST_USD"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "ai-workforce-mcp"],
+        "env": {
+          "AI_WORKFORCE_API_KEY": "${AI_WORKFORCE_API_KEY}",
+          "AI_WORKFORCE_WORKSPACE_DIR": "${AI_WORKFORCE_WORKSPACE_DIR}",
+          "AI_WORKFORCE_MAX_CONCURRENT_AGENTS": "${AI_WORKFORCE_MAX_CONCURRENT_AGENTS}",
+          "AI_WORKFORCE_MAX_COST_USD": "${AI_WORKFORCE_MAX_COST_USD}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8099/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y ai-workforce-mcp\" --port 8099 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "sandboxed_write",
+        "networkAccess": "allowlisted_apis",
+        "databaseAccess": "none",
+        "maxConcurrentCalls": 4,
+        "timeoutMs": 60000,
+        "allowedPaths": ["${AI_WORKFORCE_WORKSPACE_DIR}"],
+        "prohibitedOperations": [
+          "Spawning unbounded recursive sub-agents beyond AI_WORKFORCE_MAX_CONCURRENT_AGENTS",
+          "Exceeding AI_WORKFORCE_MAX_COST_USD budget ceiling without executive approval",
+          "Sending external emails, webhooks, or financial actions directly from worker agents"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram", "slack", "whatsapp"],
+        "requireInlinePreview": true,
+        "notes": "Checking worker status and listing agent rosters run automatically; dispatching new paid/external workforce runs always requires HITL approval with cost-cap preview."
+      },
+      "tools": [
+        {
+          "name": "list_worker_roles",
+          "description": "Lists available specialist worker personas, capabilities, and active concurrency slots.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "get_job_status",
+          "description": "Checks progress, token/cost burn, and artifact links for a delegated workforce job.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "dispatch_workforce_task",
+          "description": "Launches a bounded multi-agent workforce task inside the sandboxed workspace.",
+          "riskLevel": "consequential",
+          "requiresApproval": true,
+          "blockedByDefault": false
+        },
+        {
+          "name": "publish_external_deliverable",
+          "description": "Publishes or emails a completed workforce artifact to external stakeholders.",
+          "riskLevel": "high_risk",
+          "requiresApproval": true,
+          "blockedByDefault": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "$schema": "./schema.json",
+  "packId": "database-backend",
+  "name": "Database & Backend MCP Tool Pack",
+  "version": "1.0.0",
+  "category": "database-backend",
+  "description": "Combines ai-dba-mcp and pg-migration-guard-mcp for read-only PostgreSQL query plan diagnostics, index recommendations, and zero-downtime DDL migration safety linting before production rollouts.",
+  "recommendedModelTier": "24GB",
+  "servers": [
+    {
+      "id": "ai_dba",
+      "name": "AI DBA PostgreSQL Diagnostics MCP",
+      "package": "ai-dba-mcp",
+      "description": "Inspects PostgreSQL schema metadata, EXPLAIN plans, slow queries, table bloat, and missing indexes using a dedicated read-only database role.",
+      "enabledByDefault": true,
+      "requiredEnv": ["DATABASE_READONLY_URL"],
+      "optionalEnv": ["AI_DBA_STATEMENT_TIMEOUT_MS"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "ai-dba-mcp"],
+        "env": {
+          "DATABASE_URL": "${DATABASE_READONLY_URL}",
+          "AI_DBA_READ_ONLY": "true",
+          "AI_DBA_STATEMENT_TIMEOUT_MS": "${AI_DBA_STATEMENT_TIMEOUT_MS}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8097/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y ai-dba-mcp\" --port 8097 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "none",
+        "networkAccess": "internal_only",
+        "databaseAccess": "read_only_role",
+        "maxConcurrentCalls": 2,
+        "timeoutMs": 20000,
+        "allowedPaths": [],
+        "prohibitedOperations": [
+          "Connecting with superuser or write-capable production credentials",
+          "Executing INSERT, UPDATE, DELETE, DROP, TRUNCATE, or ALTER statements",
+          "Dumping PII tables without row limits or masking"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram", "slack"],
+        "requireInlinePreview": true,
+        "notes": "Read-only catalog/EXPLAIN inspection is auto-approved when backed by a PostgreSQL READ ONLY role; DDL execution is blocked by default."
+      },
+      "tools": [
+        {
+          "name": "explain_query_plan",
+          "description": "Runs EXPLAIN (FORMAT JSON) on a read-only SELECT query and highlights sequential scans or sort spills.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "list_index_recommendations",
+          "description": "Analyzes pg_stat_user_tables and pg_stat_statements to suggest high-impact indexes.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "execute_ddl_change",
+          "description": "Executes a schema DDL statement against a database (disabled by default; use reviewed migrations).",
+          "riskLevel": "high_risk",
+          "requiresApproval": true,
+          "blockedByDefault": true
+        }
+      ]
+    },
+    {
+      "id": "pg_migration_guard",
+      "name": "PostgreSQL Migration Guard MCP",
+      "package": "pg-migration-guard-mcp",
+      "description": "Static and staging-dry-run linter for PostgreSQL migrations that detects ACCESS EXCLUSIVE locks, non-concurrent index builds, and destructive column drops.",
+      "enabledByDefault": true,
+      "requiredEnv": ["VA_MIGRATIONS_DIR"],
+      "optionalEnv": ["STAGING_DATABASE_URL"],
+      "stdio": {
+        "command": "npx",
+        "args": ["-y", "pg-migration-guard-mcp", "--migrations-dir", "${VA_MIGRATIONS_DIR}"],
+        "env": {
+          "STAGING_DATABASE_URL": "${STAGING_DATABASE_URL}"
+        }
+      },
+      "httpBridge": {
+        "endpointUrl": "http://localhost:8098/mcp",
+        "transport": "http-jsonrpc",
+        "bridgeCommand": "npx -y supergateway --stdio \"npx -y pg-migration-guard-mcp --migrations-dir $VA_MIGRATIONS_DIR\" --port 8098 --streamableHttpPath /mcp"
+      },
+      "securityBoundaries": {
+        "filesystemAccess": "read_only_workspace",
+        "networkAccess": "internal_only",
+        "databaseAccess": "staging_dry_run_only",
+        "maxConcurrentCalls": 2,
+        "timeoutMs": 30000,
+        "allowedPaths": ["${VA_MIGRATIONS_DIR}"],
+        "prohibitedOperations": [
+          "Running dry-run migrations against production connection strings",
+          "Bypassing lock_timeout or statement_timeout safety checks"
+        ]
+      },
+      "hitlPolicy": {
+        "autoApproveRiskLevels": ["read"],
+        "requireApprovalRiskLevels": ["consequential", "high_risk"],
+        "approvalChannels": ["web_dashboard", "telegram", "slack"],
+        "requireInlinePreview": true,
+        "notes": "SQL static linting runs automatically on PR reviews; triggering a staging dry-run migration requires explicit approval."
+      },
+      "tools": [
+        {
+          "name": "lint_migration_sql",
+          "description": "Analyzes pending SQL migration files for lock hazards, missing CONCURRENTLY keywords, and destructive drops.",
+          "riskLevel": "read",
+          "requiresApproval": false,
+          "blockedByDefault": false
+        },
+        {
+          "name": "run_staging_dry_run",
+          "description": "Executes a rollback-wrapped migration rehearsal against an isolated staging database.",
+          "riskLevel": "consequential",
+          "requiresApproval": true,
+          "blockedByDefault": false
+        }
+      ]
+    }
+  ]
+}

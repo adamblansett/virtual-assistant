@@ -133,6 +133,10 @@ In the **Integrations & BYOK** tab (or via `.env`), you can switch between four 
 3. **OpenAI-Compatible BYOK (`openai`)**: Supports OpenAI (`gpt-4o-mini` / `gpt-4o`), Groq, Together, or OpenRouter.
 4. **Deterministic Mock (`mock`)**: Zero-cost offline test double for deterministic CI/CD verification.
 
+### Benchmarks & MCP Tool Pack Guides
+- **Ollama / vLLM Model Benchmark Matrix & Hardware Sizing:** See [`docs/MODEL_BENCHMARK_MATRIX.md`](docs/MODEL_BENCHMARK_MATRIX.md) for 16 GB / 24 GB / 48 GB / 80 GB VRAM sizing tables, Ollama vs vLLM crossover guidance, and run `npm run benchmark:mock` (offline CI) or `npm run benchmark` (live Ollama/vLLM).
+- **MCP Tool Pack Guides & Validated Presets:** See [`docs/MCP_TOOL_PACK_GUIDES.md`](docs/MCP_TOOL_PACK_GUIDES.md) and [`config/mcp-packs/`](config/mcp-packs/) for ready-to-use Productivity/DevOps, Security/Audit (`@adamblansett/ai-security-brain-mcp`, `vibe-audit`, `env-guard-mcp`), Database/Backend (`ai-dba-mcp`, `pg-migration-guard-mcp`), and AI Workforce (`ai-workforce-mcp`) presets with security boundaries and HITL policies.
+
 ---
 
 ## Production Deployment & Docker
