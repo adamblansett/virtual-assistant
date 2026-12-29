@@ -1,0 +1,47 @@
+name: Automated Ollama/vLLM Benchmark Matrix Refresh
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Benchmark mode (mock or live)"
+        required: false
+        default: "mock"
+      runtime:
+        description: "Target runtime (ollama, vllm, or both)"
+        required: false
+        default: "both"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  benchmark-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Run reproducible benchmark matrix
+        env:
+          BENCH_MODE: ${{ inputs.mode || 'mock' }}
+          BENCH_RUNTIME: ${{ inputs.runtime || 'both' }}
+        run: |
+          if [ "$BENCH_MODE" = "live" ]; then
+            npx tsx scripts/benchmark_models.ts --runtime "$BENCH_RUNTIME" --publish-docs
+          else
+            npx tsx scripts/benchmark_models.ts --mock --runtime "$BENCH_RUNTIME" --publish-docs
+          fi
+      - name: Upload benchmark artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-matrix
+          path: |
+            docs/BENCHMARK_MATRIX.md
+            data/benchmark-latest.json
