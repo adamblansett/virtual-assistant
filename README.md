@@ -9,6 +9,9 @@ An **evidence-driven, privacy-first, extensible, self-hostable autonomous AI Vir
 
 Unlike conversational chatbots that merely instruct humans on how to perform manual tasks, this virtual assistant understands natural-language requests, synthesizes structured inspectable execution plans, verifies permissions, and executes authorized tasks through real integrations with post-execution state verification.
 
+> **Important Autonomous Assistant Disclaimer (Review Tool Permissions & Actions):**
+> All outputs and automated tool invocations performed by `virtual-assistant`—including MCP tool calls and omnichannel replies—are **AI-assisted operational aids** provided "as is" under the Apache 2.0 License and **may be inaccurate or unintended**. Carefully review credentials, permissions, and external integrations before enabling autonomous actions.
+
 ---
 
 ## The Ultimate Goal: Complete Replacement of a Paid Human Assistant
