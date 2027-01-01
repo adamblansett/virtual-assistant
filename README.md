@@ -11,6 +11,8 @@ Unlike conversational chatbots that merely instruct humans on how to perform man
 
 > **Important Autonomous Assistant Disclaimer (Review Tool Permissions & Actions):**
 > All outputs and automated tool invocations performed by `virtual-assistant`—including MCP tool calls and omnichannel replies—are **AI-assisted operational aids** provided "as is" under the Apache 2.0 License and **may be inaccurate or unintended**. Carefully review credentials, permissions, and external integrations before enabling autonomous actions.
+> **AI & Automated Output Notice:** AI models and automated tools can make mistakes—outputs may be inaccurate, incomplete, outdated, or hallucinated and do not constitute financial, investment, accounting, tax, legal, or other professional advice. Always verify results independently with a qualified professional before acting or relying on them.
+> **No Liability (Use at Your Own Risk):** Neither the author nor any contributors shall be held liable for any direct, indirect, incidental, consequential, financial, or other damages, losses, penalties, or decisions arising from the use of or reliance on this software or its outputs.
 
 ---
 
